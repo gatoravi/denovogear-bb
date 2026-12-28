@@ -1,0 +1,1 @@
+DENOVO-SNP CHILD_ID: KID chr: X pos: 1000 ref: A alt: G maxlike_null: 7.24638e-09 pp_null: 0.666006 tgt_null(child/mom/dad): GG/GT/TT snpcode: 2 code: 2 maxlike_dnm: 7.44757e-09 pp_dnm: 0.333994 tgt_dnm(child/mom/dad): GG/AA/AA lookup: 3 flag: 0 READ_DEPTH child: 30 dad: 30 mom: 30 MAPPING_QUALITY child: 50 dad: 50 mom: 50

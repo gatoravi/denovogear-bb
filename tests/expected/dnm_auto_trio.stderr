@@ -1,0 +1,23 @@
+Denovogear0.5.2
+output vcf file: out.vcf
+Created SNP lookup table
+ First mrate: 1 last: 1
+ First code: 6 last: 6
+ First target string: AA/AA/AA last: TT/TT/TT
+ First tref: 0.0002388 last: 0.99301
+
+Created indel lookup table First code: 6 last: 6
+ First target string: RR/RR/RR last: DD/DD/DD
+ First prior: 0.05 last: 0.114
+
+Created paired lookup table
+ First target string: AA/AA last: TT/TT
+ First prior 1 last: 1
+
+Total number of SNP sites interrogated: 9
+Total number of SNP sites passing read-depth filters: 8
+Total number of INDEL sites interrogated: 1
+Total number of INDEL sites passing read-depth filters: 1
+Total number of Paired sample sites interrogated: 0
+Total number of Paired sample sites passing read-depth filters: 0
+Done !

@@ -107,3 +107,9 @@ if(_bb_ok)
 endif()
 
 install(TARGETS denovogear-bb RUNTIME DESTINATION bin)
+
+option(BUILD_TESTING "Build the golden-output regression tests" ON)
+if(BUILD_TESTING)
+  enable_testing()
+  add_subdirectory(tests)
+endif()
