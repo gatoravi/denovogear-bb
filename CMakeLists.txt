@@ -1,88 +1,109 @@
-INCLUDE(CheckIncludeFile)
-INCLUDE(CheckFunctionExists)
-INCLUDE(CheckLibraryExists)
+cmake_minimum_required(VERSION 3.10)
+project(denovogear-bb C CXX)
 
-ADD_DEFINITIONS(-DHAVE_CONFIG_H
-  "\"-DPACKAGE_STRING=\\\"${PROJ_NAME} ${PROJ_VERSION}\\\"\""
-  "\"-DPACKAGE_BUGREPORT=\\\"${PROJ_EMAIL}\\\"\""
-)
+set(PROJ_NAME "denovogear-bb")
+set(PROJ_VERSION "0.5.2-bb")
 
-IF(CMAKE_COMPILER_IS_GNUCC)
-  SET(CMAKE_C_FLAGS "${CMAKE_C_FLAGS} -Wall")
-ENDIF(CMAKE_COMPILER_IS_GNUCC)
-IF(CMAKE_COMPILER_IS_GNUCXX)
-  SET(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} -Wall")
-ENDIF(CMAKE_COMPILER_IS_GNUCXX)
+if(NOT CMAKE_BUILD_TYPE AND NOT CMAKE_CONFIGURATION_TYPES)
+  set(CMAKE_BUILD_TYPE RelWithDebInfo CACHE STRING "Build type" FORCE)
+endif()
 
-IF(MSVC)
-  ADD_DEFINITIONS(-D_CRT_SECURE_NO_DEPRECATE -D_CRT_NONSTDC_NO_DEPRECATE)
-  ADD_DEFINITIONS(-D_SCL_SECURE_NO_DEPRECATE)
-  SET(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} /wd4100 /wd4101 /wd4189 /wd4512 /wd4275 /wd4251 /wd4706")
-  IF(USE_STATIC_LIBS)
-	STRING(REGEX REPLACE "/MD" "/MT"   CMAKE_C_FLAGS_RELEASE "${CMAKE_C_FLAGS_RELEASE}")
-	STRING(REGEX REPLACE "/MD" "/MT"   CMAKE_C_FLAGS_RELWITHDEBINFO "${CMAKE_C_FLAGS_RELEASE}")
-	STRING(REGEX REPLACE "/MD" "/MT"   CMAKE_C_FLAGS_MINSIZEREL "${CMAKE_C_FLAGS_RELEASE}")
-	STRING(REGEX REPLACE "/MDd" "/MTd" CMAKE_C_FLAGS_DEBUG "${CMAKE_C_FLAGS_DEBUG}")
-	
-	STRING(REGEX REPLACE "/MD" "/MT"   CMAKE_CXX_FLAGS_RELEASE "${CMAKE_CXX_FLAGS_RELEASE}")
-	STRING(REGEX REPLACE "/MD" "/MT"   CMAKE_CXX_FLAGS_RELWITHDEBINFO "${CMAKE_C_FLAGS_RELEASE}")
-	STRING(REGEX REPLACE "/MD" "/MT"   CMAKE_CXX_FLAGS_MINSIZEREL "${CMAKE_C_FLAGS_RELEASE}")
-	STRING(REGEX REPLACE "/MDd" "/MTd" CMAKE_CXX_FLAGS_DEBUG "${CMAKE_CXX_FLAGS_DEBUG}")
-  ENDIF(USE_STATIC_LIBS)
+# Optional pieces -----------------------------------------------------------
+# bb_paired (the beta-binomial tumor/normal caller) fits alpha/beta in R through
+# RInside/Rcpp, so it needs R. Without it the classic DNG modes still build.
+set(WITH_BB_PAIRED AUTO CACHE STRING "Build the bb_paired mode (needs R, Rcpp, RInside): AUTO, ON or OFF")
+set_property(CACHE WITH_BB_PAIRED PROPERTY STRINGS AUTO ON OFF)
+# bb_paired runs mpileup through bam_mpileup() from a modified samtools-0.1.18
+# (samtools-0.1.18-denovogearbb-mod/libbam.a) that is not part of this repo.
+set(SAMTOOLS_MOD_LIB "" CACHE FILEPATH
+    "Path to the modified samtools libbam.a providing bam_mpileup() (optional)")
+set(BBFIT_R_SCRIPT "" CACHE FILEPATH
+    "Path to BBFit.R (defines bbFit(k, n)); default is the original 2013 lab path")
 
-  # Use the highest warning level for visual studio.
-  SET(CMAKE_CXX_WARNING_LEVEL 4)
-  IF(CMAKE_CXX_FLAGS MATCHES "/W[0-4]")
-    STRING(REGEX REPLACE "/W[0-4]" "/W4"
-           CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS}")
-  ELSE(CMAKE_CXX_FLAGS MATCHES "/W[0-4]")
-    SET(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} /W4")
-  ENDIF(CMAKE_CXX_FLAGS MATCHES "/W[0-4]")
-ENDIF(MSVC)
+add_definitions(-DHAVE_CONFIG_H
+  "-DPACKAGE_STRING=\"${PROJ_NAME} ${PROJ_VERSION}\"")
 
-FIND_PACKAGE(ZLIB)
-IF(ZLIB_FOUND)
-  INCLUDE_DIRECTORIES(${ZLIB_INCLUDE_DIR})
-ENDIF(ZLIB_FOUND)
+if(CMAKE_COMPILER_IS_GNUCC)
+  set(CMAKE_C_FLAGS "${CMAKE_C_FLAGS} -Wall")
+endif()
+if(CMAKE_COMPILER_IS_GNUCXX)
+  set(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} -Wall")
+endif()
 
-ADD_SUBDIRECTORY(newmat)
-ADD_SUBDIRECTORY(utils)
-INCLUDE_DIRECTORIES(BEFORE "${CMAKE_CURRENT_SOURCE_DIR}/utils" "${CMAKE_CURRENT_SOURCE_DIR}/newmat")
-INCLUDE_DIRECTORIES(BEFORE /home/comp/exlab/aramu/files/Src/samtools-0.1.18)
-INCLUDE_DIRECTORIES(BEFORE /home/comp/exlab/aramu/files/Src/R-devel/include)
-INCLUDE_DIRECTORIES(BEFORE /home/comp/exlab/aramu/files/Src/R-devel/library/Rcpp/include)
-INCLUDE_DIRECTORIES(BEFORE /home/comp/exlab/aramu/files/Src/R-devel/library/RInside/include)
+find_package(ZLIB REQUIRED)
+find_package(Threads)
 
-#INCLUDE_DIRECTORIES(BEFORE "${CMAKE_CURRENT_BINARY_DIR}")
-INCLUDE_DIRECTORIES(BEFORE "${CMAKE_CURRENT_SOURCE_DIR}/include")
+add_subdirectory(newmat)
+add_subdirectory(utils)
 
-ADD_EXECUTABLE(denovogear-bb ${PROJ_MACOSX_BUNDLE}
+set(DNG_SOURCES
   denovogear.cc
   snpLike.cc indelLike.cc pairLike.cc
   makeLookup.cc
   phaser.cc
   pedParser.cc
   bcf2Qcall.cc bcf2Paired.cc
-  BBPaired.cc
-  AlphaBeta.cc
-  rinside.BBFit.cc
   DNGCaller.cc
 )
 
-IF(USE_STATIC_LIBS)
-  SET_TARGET_PROPERTIES(denovogear-bb PROPERTIES LINK_SEARCH_END_STATIC On)
-ENDIF(USE_STATIC_LIBS)
+# Locate R / Rcpp / RInside via Rscript ------------------------------------
+set(_bb_ok OFF)
+if(NOT WITH_BB_PAIRED STREQUAL "OFF")
+  find_program(RSCRIPT_EXECUTABLE Rscript)
+  if(RSCRIPT_EXECUTABLE)
+    execute_process(COMMAND ${RSCRIPT_EXECUTABLE} -e "cat(R.home('include'))"
+                    OUTPUT_VARIABLE R_INCLUDE_DIR ERROR_QUIET)
+    execute_process(COMMAND ${RSCRIPT_EXECUTABLE} -e "cat(R.home('lib'))"
+                    OUTPUT_VARIABLE R_LIB_DIR ERROR_QUIET)
+    execute_process(COMMAND ${RSCRIPT_EXECUTABLE} -e "cat(system.file(package='Rcpp'))"
+                    OUTPUT_VARIABLE RCPP_DIR ERROR_QUIET)
+    execute_process(COMMAND ${RSCRIPT_EXECUTABLE} -e "cat(system.file(package='RInside'))"
+                    OUTPUT_VARIABLE RINSIDE_DIR ERROR_QUIET)
+    find_library(R_LIBRARY R HINTS ${R_LIB_DIR})
+    find_library(RINSIDE_LIBRARY RInside HINTS ${RINSIDE_DIR}/lib)
+    if(R_INCLUDE_DIR AND R_LIBRARY AND RCPP_DIR AND RINSIDE_DIR AND RINSIDE_LIBRARY)
+      set(_bb_ok ON)
+    endif()
+  endif()
+  if(NOT _bb_ok AND WITH_BB_PAIRED STREQUAL "ON")
+    message(FATAL_ERROR "WITH_BB_PAIRED=ON but R/Rcpp/RInside were not found "
+      "(install r-base-dev r-cran-rcpp r-cran-rinside)")
+  endif()
+endif()
 
-TARGET_LINK_LIBRARIES(denovogear-bb /home/comp/exlab/aramu/files/Src/samtools-0.1.18-denovogearbb-mod/libbam.a)
-TARGET_LINK_LIBRARIES(denovogear-bb newmat dngutils)
-TARGET_LINK_LIBRARIES(denovogear-bb ${ZLIB_LIBRARIES})
-TARGET_LINK_LIBRARIES(denovogear-bb ${CMAKE_REQUIRED_LIBRARIES})
-TARGET_LINK_LIBRARIES(denovogear-bb /home/comp/exlab/aramu/files/Src/R-devel/lib/libRblas.so)
-TARGET_LINK_LIBRARIES(denovogear-bb /home/comp/exlab/aramu/files/Src/R-devel/lib/libRlapack.so)
-TARGET_LINK_LIBRARIES(denovogear-bb /home/comp/exlab/aramu/files/Src/R-devel/lib/libR.so)
-TARGET_LINK_LIBRARIES(denovogear-bb /home/comp/exlab/aramu/files/Src/R-devel/library/Rcpp/lib/libRcpp.a)
-TARGET_LINK_LIBRARIES(denovogear-bb /home/comp/exlab/aramu/files/Src/R-devel/library/RInside/lib/libRInside.a)
+if(_bb_ok)
+  message(STATUS "bb_paired: enabled (R ${R_LIBRARY}, RInside ${RINSIDE_LIBRARY})")
+  list(APPEND DNG_SOURCES BBPaired.cc AlphaBeta.cc rinside.BBFit.cc)
+  if(SAMTOOLS_MOD_LIB)
+    message(STATUS "bb_paired: linking bam_mpileup from ${SAMTOOLS_MOD_LIB}")
+  else()
+    message(STATUS "bb_paired: SAMTOOLS_MOD_LIB not set, bam_mpileup is a stub "
+      "(run with --skip_mpileup true and precomputed mpileup files)")
+    list(APPEND DNG_SOURCES bam_mpileup_stub.c)
+  endif()
+else()
+  message(STATUS "bb_paired: disabled (R/RInside not found or WITH_BB_PAIRED=OFF)")
+endif()
 
-INSTALL(TARGETS denovogear-bb RUNTIME DESTINATION bin ${PROJ_INSTALL_EXTRA_ARGS})
+add_executable(denovogear-bb ${DNG_SOURCES})
+target_include_directories(denovogear-bb BEFORE PRIVATE
+  "${CMAKE_CURRENT_SOURCE_DIR}/utils" "${CMAKE_CURRENT_SOURCE_DIR}/newmat")
+target_link_libraries(denovogear-bb newmat dngutils ZLIB::ZLIB m)
+if(Threads_FOUND)
+  target_link_libraries(denovogear-bb Threads::Threads)
+endif()
 
+if(_bb_ok)
+  target_compile_definitions(denovogear-bb PRIVATE DNG_WITH_BB_PAIRED)
+  if(BBFIT_R_SCRIPT)
+    target_compile_definitions(denovogear-bb PRIVATE "BBFIT_R_SCRIPT=\"${BBFIT_R_SCRIPT}\"")
+  endif()
+  target_include_directories(denovogear-bb PRIVATE
+    ${R_INCLUDE_DIR} ${RCPP_DIR}/include ${RINSIDE_DIR}/include)
+  if(SAMTOOLS_MOD_LIB)
+    target_link_libraries(denovogear-bb ${SAMTOOLS_MOD_LIB})
+  endif()
+  target_link_libraries(denovogear-bb ${RINSIDE_LIBRARY} ${R_LIBRARY})
+endif()
 
+install(TARGETS denovogear-bb RUNTIME DESTINATION bin)
