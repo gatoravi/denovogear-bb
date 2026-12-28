@@ -53,6 +53,19 @@ ctest --test-dir build          # regression tests, see below
 
 Tested with g++ 14.2 and CMake 3.31 on Ubuntu.
 
+### Install
+
+The build tree's binary works in place. To put it on your `PATH`:
+
+```sh
+cmake --install build --prefix ~/.local     # installs ~/.local/bin/denovogear-bb
+export PATH="$HOME/.local/bin:$PATH"        # add to ~/.bashrc if ~/.local/bin isn't on PATH yet
+denovogear-bb                               # prints usage
+```
+
+Use `--prefix /usr/local` (with `sudo`) for a system-wide install. Uninstall by
+deleting the binary; `build/install_manifest.txt` lists what was installed.
+
 ### Optional: `bb_paired` (needs R)
 
 `bb_paired` embeds R through Rcpp/RInside. CMake looks for them with `Rscript`:
@@ -77,6 +90,43 @@ available on the machine used for it.
 ## Usage
 
 Running `denovogear-bb` with no arguments prints the full option list.
+
+### Quick start: from BAMs to de novo calls
+
+`dnm` reads **BCF1**, which only samtools/bcftools **0.1.x** write. Modern samtools
+(≥ 1.0) writes BCF2 and won't work. Build samtools 0.1.19 alongside your modern
+samtools; it doesn't need to be installed:
+
+```sh
+curl -L -o samtools-0.1.19.tar.gz https://github.com/samtools/samtools/archive/refs/tags/0.1.19.tar.gz
+tar xzf samtools-0.1.19.tar.gz && cd samtools-0.1.19
+# -fcommon: needed with GCC >= 10. LIBCURSES= and no -D_CURSES_LIB: builds without ncurses (drops `tview`).
+make CFLAGS="-g -O2 -fcommon -Wno-implicit-function-declaration" \
+     DFLAGS="-D_FILE_OFFSET_BITS=64 -D_LARGEFILE64_SOURCE -D_USE_KNETFILE" LIBCURSES=
+ST01=$PWD/samtools; cd ..
+```
+
+Then, for a trio whose BAMs are coordinate-sorted, indexed, and carry `@RG ... SM:<sample>`
+read groups:
+
+```sh
+$ST01 faidx ref.fa
+# -g: BCF output with genotype likelihoods (PL); -D: per-sample depth (DP)
+$ST01 mpileup -gDf ref.fa dad.bam mom.bam kid.bam > trio.bcf
+
+# ped: family child dad mom, using the SM names from the BAMs
+printf 'FAM1\tKID\tDAD\tMOM\n' > trio.ped
+
+denovogear-bb dnm auto --bcf trio.bcf --ped trio.ped --output_vcf dnm.vcf > dnm.log
+grep -v '^##' dnm.vcf          # one line per candidate de novo; PP_DNM = posterior probability
+```
+
+For whole genomes, restrict mpileup to targets with `-l targets.bed` or `-r chr:start-end`,
+and run regions in parallel. For a tumor/normal pair, run mpileup on `normal.bam tumor.bam`
+and use a ped line `PAIR1 TUMOR NORMAL 0`.
+
+This workflow was checked on simulated 30x trio BAMs. It reported the planted de novo
+SNV and not the planted inherited het.
 
 ### Trio / paired de novo calling (`dnm`)
 

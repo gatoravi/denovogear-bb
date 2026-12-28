@@ -1,0 +1,38 @@
+name: CI
+
+on:
+  push:
+    branches: [master]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  build-test:
+    name: build + regression tests (${{ matrix.name }})
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: default
+            packages: ""
+            cmake_args: "-DWITH_BB_PAIRED=OFF"
+          - name: bb_paired (R/RInside)
+            packages: "r-base-dev r-cran-rcpp r-cran-rinside"
+            cmake_args: "-DWITH_BB_PAIRED=ON"
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends build-essential cmake zlib1g-dev ${{ matrix.packages }}
+
+      - name: Configure
+        run: cmake -S . -B build ${{ matrix.cmake_args }}
+
+      - name: Build
+        run: cmake --build build -j"$(nproc)"
+
+      - name: Regression tests
+        run: ctest --test-dir build --output-on-failure
