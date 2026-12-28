@@ -92,8 +92,9 @@ cmake -S . -B build -DWITH_BB_PAIRED=ON \
 | `SAMTOOLS_MOD_LIB` | empty | Modified samtools `libbam.a` that provides `bam_mpileup()`. If empty, a stub is linked: run with `--skip_mpileup true` and supply `normal_mp_op.txt` / `tumor_mp_op.txt` yourself. |
 | `BUILD_TESTING` | `ON` | Build the regression tests |
 
-The R build path has not been tested since the 2013 cleanup, because R wasn't
-available on the machine used for it.
+CI builds this configuration against Ubuntu 24.04's R, Rcpp and RInside packages,
+so it compiles and links. It has not been run end to end, because `BBFit.R` and
+the modified samtools library aren't in the repo.
 
 ## Usage
 
