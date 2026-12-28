@@ -20,7 +20,9 @@ using namespace std;
 #include "newmatap.h"
 #include "newmatio.h"
 #include "phaser.h"
+#ifdef DNG_WITH_BB_PAIRED
 #include "BBPaired.h"
+#endif
 
 
 #ifdef use_namespace
@@ -140,7 +142,7 @@ int callMakePairedLookup(vector<vector<string > >& tgtPair, lookup_pair_t& looku
 int writeVCFHeader(std::ofstream& fo_vcf, string op_vcf_f, string bcf_file, string ped_file, string sample)
 {
 	fo_vcf.open(op_vcf_f.c_str());
-	if(fo_vcf == NULL) { 
+	if(!fo_vcf) { 
   		cerr<<"Unable to open vcf file for writing output. Exiting !"<<endl;
 	}
 	fo_vcf<<"##fileformat=VCFv4.1\n";
@@ -376,8 +378,14 @@ int main(int argc, char* argv[])
   	if (strcmp(argv[1], "dnm") == 0) return mainDNG(argc-1, argv+1);
   	else if (strcmp(argv[1], "phaser") == 0) return mainPhaser(argc-1, argv+1);
         else if (strcmp(argv[1], "bb_paired") == 0)  { 
+#ifdef DNG_WITH_BB_PAIRED
 	  BBPaired(argc-1, argv+1);
 	  return 0;
+#else
+	  cerr<<"\nbb_paired is not available: this binary was built without R/RInside "
+	        "(reconfigure with -DWITH_BB_PAIRED=ON).\n";
+	  return 1;
+#endif
 	}
   }
   usage();

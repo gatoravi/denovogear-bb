@@ -1,0 +1,24 @@
+
+DeNovoGear - SNV Phaser
+List of DNMs: phase_dnm.txt, List of parental GTs: phase_pgt.txt
+
+DNM_pos 1:1000	INHERITED A	VARIANT C
+
+Failed Quality Control flag 512
+
+
+	HAP POS 1040 p1: GG p2: TT
+		Base at DNM position: A Base at phasing position: T	 INFERRED PARENT OF ORIGIN for DNM: p1 SUPPORTING READ COUNT: 3
+		Base at DNM position: C Base at phasing position: G	 INFERRED PARENT OF ORIGIN for DNM: p1 SUPPORTING READ COUNT: 4
+
+Failed Quality Control flag 512
+
+
+	HAP POS 1300 p1: AA p2: AC
+		Base at DNM position: C Base at phasing position: C	 INFERRED PARENT OF ORIGIN for DNM: p2 SUPPORTING READ COUNT: 3
+DNM_pos 1:2000	INHERITED C	VARIANT T
+
+Failed Quality Control flag 512
+
+ - Insufficient reads present to phase this site.
+The number of lines read DNM file is 2

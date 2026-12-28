@@ -1,0 +1,34 @@
+##fileformat=VCFv4.1
+##source=Denovogear0.5.2
+##BCF_file:calls.bcf;PED_file:pair.ped
+##READ DEPTH CUTOFF:10;Posterior probability cutoff:0.0001
+##SNP mutation rate:1e-08;INDEL mutation rate:1e-09
+##Paired mutation rate:1e-09;Polymorphism rate:0.001
+##Indel mutation rate scaling constant:1
+##INFO=<ID=RD_MOM,Number=1,Type=Integer,Description="Read depth for MOM">
+##INFO=<ID=RD_DAD,Number=1,Type=Integer,Description="Read depth for DAD">
+##INFO=<ID=RD_NORMAL,Number=1,Type=Integer,Description="Read depth for Normal sample in Paired Sample Analysis">
+##INFO=<ID=MQ_MOM,Number=1,Type=Integer,Description="Mapping quality for MOM">
+##INFO=<ID=MQ_DAD,Number=1,Type=Integer,Description="Mapping quality for DAD">
+##INFO=<ID=MQ_NORMAL,Number=1,Type=Integer,Description="Mapping quality for Normal sample in Paired Sample Analysis">
+##INFO=<ID=SNPcode,Number=1,Type=Integer,Description="Code that shows whether denovo configuration shown is monomorphic or contains variation">
+##INFO=<ID=INDELcode,Number=1,Type=Integer,Description="Internal purposes">
+##INFO=<ID=code,Number=1,Type=Integer,Description="Internal purposes">
+##FORMAT=<ID=NULL_CONFIG,Number=1,Type=String,Description="Genotype configuration under the NULL model (child/mom/dad for trios and normal/tumor for paired sample analysis)">
+##FORMAT=<ID=pair_null_code,Number=1,Type=Integer,Description="Code for the NULL genotype configuration(1=hom/hom, 2 = hom/het, 3 = het/hom & 4 = het/het)">
+##FORMAT=<ID=PP_NULL,Number=1,Type=Float,Description="Posterior probability for the NULL genotype configuration">
+##FORMAT=<ID=ML_NULL,Number=1,Type=Float,Description="Maximum Likelihood for the NULL genotype configuration">
+##FORMAT=<ID=DNM_CONFIG,Number=1,Type=String,Description="Genotype configuration for the denovo call (child/mom/dad for trios and normal/tumor for paired sample analysis)">
+##FORMAT=<ID=pair_denovo_code,Number=1,Type=Integer,Description="Code for denovo genotype configuration(1=hom/hom, 2 = hom/het, 3 = het/hom & 4 = het/het)">
+##FORMAT=<ID=PP_DNM,Number=1,Type=Float,Description="Posterior probability for the denovo genotype configuration">
+##FORMAT=<ID=ML_DNM,Number=1,Type=Float,Description="Maximum Likelihood for the denovo genotype configuration">
+##FORMAT=<ID=RD,Number=1,Type=Integer,Description="Read Depth of the offspring sample">
+##FORMAT=<ID=MQ,Number=1,Type=Integer,Description="Mapping quality of the offspring sample">
+##FORMAT=<ID=RD_T,Number=1,Type=Integer,Description="Read Depth of the tumor sample">
+##FORMAT=<ID=MQ_T,Number=1,Type=Integer,Description="Mapping quality of the tumor sample">
+#CHROM	POS	ID	REF	ALT	QUAL	FILTER	INFO	FORMAT	TUMOR
+1	1000	.	A	C	0	PASS	RD_NORMAL=30;MQ_NORMAL=50;	NULL_CONFIG(normal/tumor):pair_null_code:PP_NULL:DNM_CONFIG(normal/tumor):pair_denovo_code:PP_DNM:RD_T:MQ_T	AC/AC:4:0.999001:AA/AC:2:0.000999001:30:50
+1	6000	.	G	A,C	0	PASS	RD_NORMAL=30;MQ_NORMAL=50;	NULL_CONFIG(normal/tumor):pair_null_code:PP_NULL:DNM_CONFIG(normal/tumor):pair_denovo_code:PP_DNM:RD_T:MQ_T	CG/CG:4:0.999001:GG/CG:2:0.000999001:30:50
+1	8000	.	T	C	0	PASS	RD_NORMAL=30;MQ_NORMAL=50;	NULL_CONFIG(normal/tumor):pair_null_code:PP_NULL:DNM_CONFIG(normal/tumor):pair_denovo_code:PP_DNM:RD_T:MQ_T	CT/CT:4:0.999001:CT/CC:3:0.000998901:30:50
+X	1000	.	A	G	0	PASS	RD_NORMAL=30;MQ_NORMAL=50;	NULL_CONFIG(normal/tumor):pair_null_code:PP_NULL:DNM_CONFIG(normal/tumor):pair_denovo_code:PP_DNM:RD_T:MQ_T	AG/AG:4:0.500251:GT/GG:3:0.499749:30:50
+X	2000	.	C	T	0	PASS	RD_NORMAL=30;MQ_NORMAL=50;	NULL_CONFIG(normal/tumor):pair_null_code:PP_NULL:DNM_CONFIG(normal/tumor):pair_denovo_code:PP_DNM:RD_T:MQ_T	CT/CT:4:0.999001:CC/CT:2:0.000998702:30:50

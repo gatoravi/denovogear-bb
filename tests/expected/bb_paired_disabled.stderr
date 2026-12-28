@@ -1,0 +1,2 @@
+Denovogear0.5.2
+bb_paired is not available: this binary was built without R/RInside (reconfigure with -DWITH_BB_PAIRED=ON).

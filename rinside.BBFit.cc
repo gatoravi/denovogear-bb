@@ -14,7 +14,10 @@
 int BBFit(std::vector<int> k1, std::vector<int> n1, RInside& R, double& alpha, double& beta) 
 {
     //    RInside R(argc, argv);                // create an embedded R instance 
-    std::string load = "suppressMessages(source(\"/home/comp/exlab/aramu/files/Src/BBFit.R\"))";
+#ifndef BBFIT_R_SCRIPT
+#define BBFIT_R_SCRIPT "/home/comp/exlab/aramu/files/Src/BBFit.R"
+#endif
+    std::string load = "suppressMessages(source(\"" BBFIT_R_SCRIPT "\"))";
     R.parseEvalQ(load);              // load library, no return value
     R["k1"] = k1;                   
     R["n1"] = n1;                   
