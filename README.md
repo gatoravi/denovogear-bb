@@ -12,7 +12,15 @@ beta-binomial distributions instead of the binomial read model implied by the
 BCF genotype likelihoods. The beta-binomial accounts for over-dispersion (for
 example tumor heterogeneity or allelic bias).
 
-This is unmaintained research code. For production use, see upstream DeNovoGear.
+In exome data, capture and amplification biases add variance to allele read counts
+(over-dispersion), which a binomial model underestimates. The beta-binomial model
+was meant to improve sensitivity and specificity for paired-sample calls.
+
+> **Looking for the usable version?** This work was cleaned up and released as
+> [**DNG_BetaBinomial_Paired**](https://github.com/gatoravi/DNG_BetaBinomial_Paired),
+> which has install instructions, usage and an output description. This
+> repository is kept as a record of the 2012–2013 development history, made buildable
+> and covered by regression tests.
 
 ## Modes
 
@@ -200,6 +208,29 @@ The trio, X-chromosome, paired and phaser code (`denovogear.cc`, `snpLike.cc`,
 beta-binomial mode was an experimental extension. Upstream DeNovoGear later moved
 to htslib and new models (`dng call`, `dng dnm`, `dng phaser`). This fork is not
 synced with upstream.
+
+## Contents
+
+| Path | Purpose |
+| --- | --- |
+| `denovogear.cc` | Command-line entry point (`dnm`, `phaser`, `bb_paired`) |
+| `snpLike.cc`, `indelLike.cc`, `pairLike.cc` | Upstream trio/paired SNV and indel likelihoods |
+| `bcf2Qcall.cc`, `bcf2Paired.cc`, `pedParser.cc` | BCF1 and ped parsing |
+| `makeLookup.cc`, `lookup.h` | Precomputed mutation and genotype lookup tables |
+| `phaser.cc` | Parent-of-origin phasing |
+| `BBPaired.cc` | `bb_paired` driver: mpileup, α/β fitting, calling |
+| `AlphaBeta.cc`, `rinside.BBFit.cc` | Beta-binomial parameter estimation (calls R through RInside) |
+| `DNGCaller.cc` | BB genotype-configuration likelihoods and posterior probabilities |
+| `bam_mpileup_stub.c` | Fallback when the modified samtools library isn't available |
+| `likCalc.java` | Prototype likelihood calculation (not built; needs the `flanagan` library) |
+| `callDNGBB.sh` | Original example invocation (2013 paths) |
+| `newmat/` | Bundled newmat11 matrix library |
+| `utils/` | Bundled, trimmed samtools 0.1.18 / bcftools |
+| `tests/` | Golden-output regression tests |
+
+## Author
+
+Avinash Ramu, Conrad Lab, Washington University in St. Louis.
 
 ## License
 
